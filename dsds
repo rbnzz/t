@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Siapa Impostornya</title>
+
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; }
+
+body {
+  background: linear-gradient(135deg, #0f0f0f, #1c1c1c);
+  color: white;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+}
+
+.card {
+  background: #1e1e1e;
+  padding: 25px;
+  border-radius: 20px;
+  width: 95%;
+  max-width: 420px;
+  text-align: center;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+  animation: fadeIn 0.5s ease;
+}
+
+h1 { margin-bottom: 10px; }
+p { opacity: 0.7; margin-bottom: 15px; }
+
+select, input {
+  padding: 12px;
+  border-radius: 10px;
+  border: none;
+  width: 100%;
+  margin-bottom: 10px;
+}
+
+button {
+  padding: 14px;
+  border-radius: 12px;
+  border: none;
+  width: 100%;
+  font-size: 16px;
+  cursor: pointer;
+  margin-top: 10px;
+  transition: 0.2s;
+}
+
+button:hover { transform: scale(1.03); }
+
+.start { background: #4cafef; }
+.reveal { background: #fbc02d; color: black; }
+.next { background: #66bb6a; }
+.restart { background: #ef5350; }
+
+.hidden { display: none; }
+
+.word {
+  font-size: 28px;
+  margin: 25px 0;
+  min-height: 40px;
+}
+
+.player {
+  font-size: 20px;
+  margin-bottom: 10px;
+  opacity: 0.8;
+}
+
+@keyframes fadeIn {
+  from {opacity: 0; transform: translateY(10px);}
+  to {opacity: 1; transform: translateY(0);}
+}
+</style>
+</head>
+
+<body>
+
+<div class="card" id="menu">
+  <h1>🕵️ Siapa Impostornya</h1>
+  <p>Pilih jumlah pemain & isi nama</p>
+
+  <select id="playerCount" onchange="generateInputs()">
+    <option value="3">3</option>
+    <option value="4">4</option>
+    <option value="5">5</option>
+    <option value="6">6</option>
+    <option value="7">7</option>
+    <option value="8">8</option>
+  </select>
+
+  <div id="nameInputs"></div>
+
+  <button class="start" onclick="startGame()">Mulai Game</button>
+</div>
+
+<div class="card hidden" id="game">
+  <div class="player" id="playerText"></div>
+
+  <button class="reveal" onclick="revealWord()">Lihat Kata</button>
+
+  <div class="word" id="word"></div>
+
+  <button class="next hidden" onclick="nextPlayer()">Next Player</button>
+
+  <button class="restart hidden" onclick="restartGame()">Main Lagi?</button>
+</div>
+
+<script>
+let words = [
+  ["Kucing","Harimau"],["Kopi","Teh"],["Mobil","Motor"],["Pensil","Pulpen"],
+  ["Ayam","Bebek"],["Laptop","Komputer"],["Sepatu","Sandal"],["Pizza","Burger"],
+  ["Nasi","Mie"],["Bola","Balon"],["Gunung","Pantai"],["Air","Es"],
+  ["Api","Lilin"],["Roti","Kue"],["Sabun","Shampo"],["TV","Radio"],
+  ["Buku","Majalah"],["Dokter","Perawat"],["Sekolah","Kampus"],
+  ["Kucing","Anjing"],["Mobil","Truk"],["Kopi","Susu"],["Pensil","Spidol"],["Minyak","Air"],
+  ["Kolor","Celana"],["Pianika","Suling"],["tai","coklat"],["Es Krim","Yogurt"], 
+  ["Burger","Hotdog"], ["Spaghetti","Lasagna"], ["Keripik","Kacang"],
+  ["Coklat","Permen"], ["Pizza","Taco"], ["Roti","Bagel"], ["Teh","Susu"],
+   ["Sepeda","Skateboard"], ["Bola","Frisbee"], ["Laptop","Tablet"], ["Tas","Dompet"],
+  ["Kamera","Telepon"], ["Kipas","Lampu"], ["Meja","Kursi"], ["Seragam","Kaos"],
+   ["Hujan","Salju"], ["Pohon","Bambu"], ["Sungai","Danau"], ["Langit","Awan"],
+  ["Gunung","Bukit"], ["Laut","Pantai"], ["Pasir","Batu"], ["Pelangi","Kabut"],
+   ["Guru","Dosen"], ["Pianika","Gitar"], ["Dokter","Perawat"], ["Kertas","Buku"],
+  ["Pensil","Pulpen"], ["Laptop","Komputer"], ["Meja","Kursi"], ["Seragam","Kaos"],
+  ["Alien","Robot"], ["Hantu","Vampir"], ["Ninja","Samurai"], ["Monster","Dinosaurus"],
+  ["Uang","Emas"], ["Topi","Kacamata"], ["Kue","Donat"], ["Es","Es Krim"]
+];
+
+let playerNames = [];
+let playerCount, impostorIndex, currentPlayer = 1;
+let chosenPair, normalWord, impostorWord;
+
+function generateInputs() {
+  let count = document.getElementById("playerCount").value;
+  let container = document.getElementById("nameInputs");
+  container.innerHTML = "";
+
+  for (let i = 1; i <= count; i++) {
+    container.innerHTML += `<input placeholder="Nama Player ${i}" id="p${i}">`;
+  }
+}
+
+generateInputs();
+
+function startGame() {
+  playerCount = parseInt(document.getElementById("playerCount").value);
+  playerNames = [];
+
+  for (let i = 1; i <= playerCount; i++) {
+    let name = document.getElementById("p" + i).value || "Player " + i;
+    playerNames.push(name);
+  }
+
+  impostorIndex = Math.floor(Math.random() * playerCount);
+  chosenPair = words[Math.floor(Math.random() * words.length)];
+
+  normalWord = chosenPair[0];
+  impostorWord = chosenPair[1];
+
+  currentPlayer = 1;
+
+  document.getElementById("menu").classList.add("hidden");
+  document.getElementById("game").classList.remove("hidden");
+
+  // reset tombol & update player
+  updatePlayer();
+}
+
+function updatePlayer() {
+  document.getElementById("playerText").innerText = playerNames[currentPlayer - 1];
+  document.getElementById("word").innerText = "";
+  document.querySelector(".next").classList.add("hidden");
+  document.querySelector(".reveal").style.display = "block";
+}
+
+function revealWord() {
+  if (currentPlayer - 1 === impostorIndex) {
+    document.getElementById("word").innerText = impostorWord + " 😈";
+  } else {
+    document.getElementById("word").innerText = normalWord;
+  }
+  document.querySelector(".next").classList.remove("hidden");
+}
+
+function nextPlayer() {
+  currentPlayer++;
+  if (currentPlayer > playerCount) {
+    document.getElementById("playerText").innerText = "Udah semua!";
+    document.getElementById("word").innerText = "Gass, tebakkk!";
+    document.querySelector(".reveal").style.display = "none";
+    document.querySelector(".next").classList.add("hidden");
+    document.querySelector(".restart").classList.remove("hidden");
+  } else {
+    updatePlayer();
+  }
+}
+
+function restartGame() {
+  document.getElementById("menu").classList.remove("hidden");
+  document.getElementById("game").classList.add("hidden");
+
+  // reset semua tombol & teks
+  document.querySelector(".reveal").style.display = "block";
+  document.querySelector(".next").classList.add("hidden");
+  document.querySelector(".restart").classList.add("hidden");
+
+  document.getElementById("word").innerText = "";
+  document.getElementById("playerText").innerText = "";
+
+  currentPlayer = 1;
+}
+</script>
+
+</body>
+</html>
